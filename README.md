@@ -116,7 +116,7 @@ flutter pub get
 dart run tool/package.dart android   # or windows, macos, linux
 ```
 
-Packages land in `dist/`. The Go core and the Rust libraries are compiled as part of the Flutter build.
+Packages land in `dist/`. Concord and the native libraries are compiled as part of the Flutter build.
 
 | Platform | Also needed |
 | --- | --- |
@@ -126,6 +126,20 @@ Packages land in `dist/`. The Go core and the Rust libraries are compiled as par
 | Linux | Debian or Ubuntu. The script installs the build packages with apt and downloads `appimagetool`. |
 
 Run `dart run tool/package.dart --help` for the remaining options, such as `--targets` to build only some package formats or `--dry-run` to list the files a run would write.
+
+### iOS device builds
+
+The iOS build targets arm64 devices running iOS 16 or later. On a Mac with Xcode, install the Concord Rust target and build the app bundle:
+
+```bash
+(cd concord && rustup target add aarch64-apple-ios)
+flutter build ios --release --no-codesign
+```
+
+To sign an IPA, open `ios/Runner.xcworkspace` in Xcode. Use the same Apple Developer team, `FLCLASH_BUNDLE_ID` and
+`FLCLASH_APP_GROUP` on the Runner and PacketTunnel targets. Register the base bundle identifier and its `.PacketTunnel`
+extension, enable the Packet Tunnel capability and assign the same App Group to both. Archive the Runner scheme and
+export for registered devices.
 
 ## Support
 

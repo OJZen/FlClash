@@ -5,4 +5,4 @@
 [submodule "concord"]
 	path = concord
 	url = git@github.com:OJZen/concord.git
-	branch = main
+	branch = feat/tsubasa-v2

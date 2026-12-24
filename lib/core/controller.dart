@@ -11,15 +11,19 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 
+import 'ios/backend.dart';
+
 /// The lifecycle of the Core and its [api], with the few operations that
 /// compose several calls or turn app models into API arguments.
 extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   static CoreController? _instance;
 
   factory CoreController() {
-    return _instance ??= CoreController._(
-      system.isAndroid ? coreLib! : coreService!,
-    );
+    return _instance ??= CoreController._(switch (system) {
+      _ when system.isAndroid => coreLib!,
+      _ when system.isIOS => IosCoreBackend(),
+      _ => coreService!,
+    });
   }
 
   @visibleForTesting
@@ -67,6 +71,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   Service? get androidService => switch (_backend) {
     final CoreLib lib => lib.androidService,
+    _ => null,
+  };
+
+  IosCoreBackend? get iosBackend => switch (_backend) {
+    final IosCoreBackend ios => ios,
     _ => null,
   };
 
@@ -185,11 +194,17 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       tailscaleInbound: tailscaleInbound.toJson(),
       generation: generation,
     );
+    final preload = preloadInvoke;
+    final prepare = switch (preload) {
+      null => Future<void>.value(),
+      _ when iosBackend != null => apply.then<void>(
+        (_) => preload(),
+        onError: (Object _) {},
+      ),
+      _ => preload(),
+    };
     try {
-      final (result, _) = await (
-        apply,
-        preloadInvoke?.call() ?? Future<void>.value(),
-      ).wait;
+      final (result, _) = await (apply, prepare).wait;
       return (result: result, preloadFailure: null);
     } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (error) {
       final (applyError, preloadError) = error.errors;

@@ -29,7 +29,19 @@ class SetupAction extends _$SetupAction
   var _pendingForceApply = false;
 
   @override
-  void build() {}
+  void build() {
+    if (!system.isIOS) return;
+    if (_core.iosBackend case final ios?) {
+      final subscription = ios.stopped.listen((_) {
+        if (_runs.latest?.phase != DispatchPhase.sent) return;
+        _runs.latest = RunRequest(phase: DispatchPhase.stopped);
+        _confirm(null);
+        _showConfirmed();
+        _resetTraffic();
+      });
+      ref.onDispose(subscription.cancel);
+    }
+  }
 
   Future<bool> fullSetup() async {
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
@@ -82,11 +94,14 @@ class SetupAction extends _$SetupAction
 
   /// With no service to have kept a run, only auto-run asks for one.
   @protected
-  Future<int?> restoreService(bool autoRun) => Future.value(autoRun ? 0 : null);
+  Future<int?> restoreService(bool autoRun) async =>
+      await _core.iosBackend?.connectedSince() ?? (autoRun ? 0 : null);
 
   @protected
-  Future<void> setListening(bool on) =>
-      on ? _core.api.startEngine() : _core.api.stopEngine();
+  Future<void> setListening(bool on) {
+    if (_core.iosBackend case final ios?) return ios.setTunnel(on);
+    return on ? _core.api.startEngine() : _core.api.stopEngine();
+  }
 
   Future<void> _send(
     RunRequest run, {
@@ -342,6 +357,12 @@ class SetupAction extends _$SetupAction
 
   Future<bool> _start(RunRequest request) async {
     try {
+      if (_core.iosBackend != null && !await inputsApplied()) {
+        if (!await applyProfile(force: true)) {
+          _rollbackRunning(request);
+          return false;
+        }
+      }
       await _send(request);
     } catch (error) {
       if (!_runs.isCurrent(request) && _isUnanswered(error)) return true;

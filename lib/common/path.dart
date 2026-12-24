@@ -8,12 +8,14 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/snowflake.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
 class AppPath {
   static AppPath? _instance;
   late ResolveOnce<Directory> _dataDir;
+  late ResolveOnce<Directory> _coreDir;
   late ResolveOnce<Directory?> _downloadDir;
   late ResolveOnce<Directory> _tempDir;
   Completer<Directory> cacheDir = Completer();
@@ -47,9 +49,20 @@ class AppPath {
 
   void _bind() {
     _dataDir = ResolveOnce(supportDirectory);
+    _coreDir = ResolveOnce(
+      system.isIOS ? _iosCoreDirectory : () => _dataDir.value,
+    );
     _downloadDir = ResolveOnce(downloadDirectory);
     _tempDir = ResolveOnce(temporaryDirectory);
     cacheDirectory().then(cacheDir.complete);
+  }
+
+  static Future<Directory> _iosCoreDirectory() async {
+    final path = await const MethodChannel(
+      'flclash/ios_vpn',
+    ).invokeMethod<String>('home');
+    if (path == null) throw StateError('FlClash App Group is unavailable');
+    return Directory(path);
   }
 
   factory AppPath() {
@@ -80,18 +93,16 @@ class AppPath {
   }
 
   Future<String> get homeDirPath async {
-    final directory = await _dataDir.value;
+    final directory = await _coreDir.value;
     return directory.path;
   }
 
   Future<String> get databasePath async {
-    final mHomeDirPath = await homeDirPath;
-    return join(mHomeDirPath, 'database.sqlite');
+    return join((await _dataDir.value).path, 'database.sqlite');
   }
 
   Future<String> get usageDatabasePath async {
-    final mHomeDirPath = await homeDirPath;
-    return join(mHomeDirPath, 'usage.sqlite');
+    return join((await _dataDir.value).path, 'usage.sqlite');
   }
 
   Future<String> get tempFilePath async {
@@ -125,7 +136,7 @@ class AppPath {
   }
 
   Future<String> get profilesPath async {
-    final directory = await _dataDir.value;
+    final directory = await _coreDir.value;
     return join(directory.path, profilesDirectoryName);
   }
 

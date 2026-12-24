@@ -35,6 +35,7 @@ String rustTriple(OS os, Architecture architecture) {
   return switch (os) {
     OS.android when arch == 'armv7' => 'armv7-linux-androideabi',
     OS.android => '$arch-linux-android',
+    OS.iOS when architecture == Architecture.arm64 => 'aarch64-apple-ios',
     OS.macOS => '$arch-apple-darwin',
     OS.linux => '$arch-unknown-linux-gnu',
     OS.windows => '$arch-pc-windows-msvc',

@@ -12,15 +12,17 @@ flutter_rust_bridge = "=2.13.0"
 encoding_rs = "0.8"
 ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
 
-# The IPC server exists so a desktop Core process can talk to the app. Android
-# loads the Core in-process, so nothing below is built into the Android library.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
 interprocess = { version = "2", features = ["tokio"] }
 tokio = { version = "1.54.1", features = ["io-util", "macros", "rt", "sync", "time"] }
 global-hotkey = "0.8"
 
-[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 libc = "0.2"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+# backtrace 0.3.76 needs dyld declarations that libc 0.2.190 gated to macOS.
+libc = ">=0.2.156, <0.2.190"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"

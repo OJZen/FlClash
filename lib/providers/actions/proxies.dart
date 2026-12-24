@@ -468,9 +468,18 @@ class ProxiesAction extends _$ProxiesAction {
       for (final target in targets)
         if (!window.probes.containsKey(target.key)) target,
     ];
+    final network = added.isEmpty
+        ? null
+        : _core.iosBackend?.refreshProbeDns().onError<Object>((error, _) {
+            commonPrint.log(
+              'Could not refresh iOS DNS before testing: ${compactError(error)}',
+              logLevel: coreFailureLogLevel(error),
+            );
+          });
     pending.queue(added.map((target) => target.key));
     for (final target in added) {
-      Future<void> probe() => _probeDelay(window, target, timeout);
+      Future<void> test() => _probeDelay(window, target, timeout);
+      Future<void> probe() => network?.then((_) => test()) ?? test();
       final settled = queued ? window.pool.run(probe) : probe();
       window.probes[target.key] = settled.whenComplete(() {
         window.probes.remove(target.key);

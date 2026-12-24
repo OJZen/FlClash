@@ -1,20 +1,23 @@
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 mod access;
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 mod frame;
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 mod outbox;
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 mod server;
-#[cfg(target_os = "android")]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod unsupported;
 
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 pub use server::Server;
-#[cfg(target_os = "android")]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 pub use unsupported::Server;
 
-#[cfg_attr(target_os = "android", allow(dead_code))]
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "macos", windows)),
+    allow(dead_code)
+)]
 #[derive(Debug, PartialEq, Eq)]
 pub enum Event {
     /// `connection` is never reused within the process.

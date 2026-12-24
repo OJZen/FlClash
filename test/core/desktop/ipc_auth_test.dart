@@ -26,6 +26,24 @@ class _Counting implements Random {
 }
 
 void main() {
+  test('the iOS initiator proof matches the Concord IPC vector', () {
+    final app = IpcInitiator(_token, random: _Counting()..next = 1);
+    final reply = Uint8List.fromList([
+      for (var value = 17; value <= 32; value++) value,
+      ...hexDecode(
+        '0e9ebf29efd273e966ce128e3f6adb19a7e52b419e7c32a3d21c940e145fa56f',
+      ),
+    ]);
+
+    expect(app.nonce, List.generate(16, (i) => i + 1));
+    expect(
+      _hex(app.answer(reply)),
+      '4c1b89365b44dc2258ad724caeb98ec37695a565e62e82b5ccc57574d95be7a7',
+    );
+    reply[16] ^= 1;
+    expect(() => app.answer(reply), throwsA(isA<IpcAuthException>()));
+  });
+
   test('the host proof matches the vector the Rust initiator pins', () {
     final host = IpcHandshake(_token, random: _Counting());
     final opening = Uint8List.fromList(List.generate(16, (i) => i + 1));

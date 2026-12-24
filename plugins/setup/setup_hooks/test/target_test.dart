@@ -46,6 +46,10 @@ void main() {
     );
   });
 
+  test('names the Rust target for arm64 iOS devices', () {
+    expect(rustTriple(OS.iOS, Architecture.arm64), 'aarch64-apple-ios');
+  });
+
   test('only Linux and Windows ship the Helper', () {
     expect(desktop.where((target) => target.hasHelper).map((t) => t.os), [
       OS.linux,

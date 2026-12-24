@@ -74,6 +74,37 @@ final class IpcHandshake {
   }
 }
 
+/// The dialling side used by the iOS app when the extension listens.
+final class IpcInitiator {
+  final List<int> _key;
+  final Uint8List nonce;
+
+  IpcInitiator(String token, {Random? random})
+    : _key = utf8.encode(token),
+      nonce = _randomNonce(random ?? Random.secure());
+
+  static Uint8List _randomNonce(Random random) => Uint8List.fromList(
+    List<int>.generate(_nonceLength, (_) => random.nextInt(256)),
+  );
+
+  List<int> answer(Uint8List frame) {
+    if (frame.length != _nonceLength + _proofLength) {
+      throw const IpcAuthException('the peer sent a malformed proof');
+    }
+    final responder = Uint8List.sublistView(frame, 0, _nonceLength);
+    final claimed = Uint8List.sublistView(frame, _nonceLength);
+    if (!_constantTimeEquals(_proof(_responderRole, responder), claimed)) {
+      throw const IpcAuthException('the peer does not know the session token');
+    }
+    return _proof(_initiatorRole, responder);
+  }
+
+  List<int> _proof(int role, Uint8List responder) => Hmac(
+    sha256,
+    _key,
+  ).convert([...utf8.encode(_label), role, ...nonce, ...responder]).bytes;
+}
+
 bool _constantTimeEquals(List<int> expected, List<int> actual) {
   var difference = expected.length ^ actual.length;
   for (var index = 0; index < expected.length; index++) {
