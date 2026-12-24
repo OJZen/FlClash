@@ -50,6 +50,10 @@ void main() {
       expect('Hy2://pass@example.com:443#HK'.isShareLink, isTrue);
     });
 
+    test('a Tsubasa link Concord converts', () {
+      expect('tsubasa://pass@exit.example:15300#test'.isShareLink, isTrue);
+    });
+
     test('a subscription url', () {
       expect('https://example.com/sub'.isShareLink, isFalse);
     });
